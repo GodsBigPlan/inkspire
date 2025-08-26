@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio — Inkspire</title>
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/style.css" />
+  <script defer src="/assets/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/"><img src="/assets/logo.svg" alt="Inkspire logo" /> Inkspire</a>
+    <nav class="nav" aria-label="Primary">
+      <button class="nav-toggle" aria-expanded="false" aria-controls="nav-list">Menu</button>
+      <ul id="nav-list">
+        <li><a href="/">Home</a></li>
+        <li><a href="/services.html">Services</a></li>
+        <li><a class="active" href="/portfolio.html">Portfolio</a></li>
+        <li><a href="/trainer.html">Trainer</a></li>
+        <li><a href="/contact.html">Contact</a></li>
+      </ul>
+    </nav>
+    <button id="themeToggle" class="btn ghost" aria-pressed="false" title="Toggle theme">🌓</button>
+  </header>
+
+  <main class="narrow">
+    <h1>Portfolio</h1>
+    <div class="gallery-grid grid">
+      <figure id="curve" class="tile"><img src="/assets/design-curve.png" alt="Curved type" /><figcaption>Campaign: Curved Type</figcaption></figure>
+      <figure id="waves" class="tile"><img src="/assets/design-waves.png" alt="Bold waves" /><figcaption>Identity: Bold Waves</figcaption></figure>
+      <figure id="envelope" class="tile"><img src="/assets/design-envelope.png" alt="Envelope series" /><figcaption>Print: Envelope Series</figcaption></figure>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>© <span id="y"></span> Inkspire.</p>
+  </footer>
+</body>
+</html>

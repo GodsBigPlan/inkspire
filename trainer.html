@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Heuristics Trainer — Inkspire</title>
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<style>
+  :root{ --bg:#0b1020; --panel:#111831; --muted:#2a355b; --text:#f0f0f0; --accent:#8dd3ff; --accent-2:#7effa0; --warn:#ffc857; --danger:#ff6b6b; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Noto Sans",sans-serif;background:linear-gradient(180deg,#081126, #0b1020);color:var(--text)}
+  header.tr{position:sticky;top:0;z-index:3;background:rgba(11,16,32,.95);backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid #223;color:var(--text);}
+  header.tr .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px 20px}
+  .main{max-width:1100px;margin:20px auto;padding:0 16px}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+  .tab{background:var(--panel);border:1px solid var(--muted);padding:10px;border-radius:12px;text-align:center;cursor:pointer;color:var(--text)}
+  .tab[aria-selected="true"]{outline:2px solid var(--accent);box-shadow:0 10px 30px #0006}
+  section[role="tabpanel"]{display:none;background:var(--panel);border:1px solid var(--muted);padding:16px;border-radius:14px;box-shadow:0 20px 40px #0006;color:var(--text)}
+  section[role="tabpanel"].active{display:block}
+  .grid{display:grid;gap:12px}
+  .grid.cards{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+  .card{background:#0f1730;border:1px solid var(--muted);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;color:var(--text)}
+  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--muted);background:#0c1430;color:#f0f0f0}
+  .hidden{display:none}
+  .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;border:1px solid var(--muted);padding:.2em .5em;border-radius:6px;background:#0c1430;color:var(--text)}
+  .row{display:flex;gap:12px;align-items:center;color:var(--text)}
+  .space{height:8px}
+  details{border:1px dashed #3d4a7a;padding:10px;border-radius:10px;color:var(--text)}
+  details summary{cursor:pointer;color:var(--text)}
+  .progress{height:10px;border:1px solid var(--muted);border-radius:999px;overflow:hidden;background:#0c1430}
+  .progress > div{height:100%;background:linear-gradient(90deg,var(--accent),#6af, var(--accent-2));width:0%}
+  .q{border:1px solid var(--muted);border-radius:12px;padding:12px;margin-bottom:12px;background:#0f1730;color:var(--text)}
+  .q h4{margin:0 0 8px 0;color:var(--text)}
+  .q .options{display:grid;gap:8px}
+  .opt{border:1px solid #2e3963;border-radius:10px;padding:10px;background:#0c1430;cursor:pointer;color:var(--text)}
+  .opt.correct{border-color:#3ddc75;background:#08351c;color:#ffffff}
+  .opt.incorrect{border-color:#ff6b6b;background:#341414;color:#ffffff}
+  .foot-note{opacity:.8;font-size:13px;color:#cccccc}
+  textarea, select, input[type="text"]{background:#0c1430;border:1px solid var(--muted);color:var(--text);border-radius:10px;padding:10px;width:100%}
+  label{font-weight:600;color:var(--text)}
+  .two{display:grid;gap:14px;grid-template-columns:1fr;}
+  @media(min-width:900px){.two{grid-template-columns:1.2fr .8fr}}
+  .toast{position:fixed;right:16px;bottom:16px;background:#0f1730;border:1px solid var(--muted);padding:10px 12px;border-radius:10px;box-shadow:0 10px 30px #000a;color:var(--text)}
+</style>
+</head>
+<body>
+<header class="tr">
+  <div class="wrap">
+    <nav>
+      <a class="btn ghost" href="/">Home</a>
+      <a class="btn ghost" href="/portfolio.html">Portfolio</a>
+      <a class="btn ghost" href="/about.html">About</a>
+      <a class="btn ghost" href="/contact.html">Contact</a>
+    </nav>
+    <div class="controls">
+      <button id="toggleLang" class="btn" aria-pressed="false" title="Toggle bilingual labels">Te reo labels</button>
+      <button id="resetProgress" class="btn" title="Clear saved progress">Reset progress</button>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <nav class="tabs" role="tablist" aria-label="Modes">
+    <button class="tab" role="tab" aria-selected="true" data-target="learn">Learn</button>
+    <button class="tab" role="tab" aria-selected="false" data-target="quiz">Quiz</button>
+    <button class="tab" role="tab" aria-selected="false" data-target="matching">Matching</button>
+    <button class="tab" role="tab" aria-selected="false" data-target="scenario">Scenario</button>
+    <button class="tab" role="tab" aria-selected="false" data-target="evaluate">Evaluate</button>
+  </nav>
+
+  <section id="learn" role="tabpanel" class="active">
+    <div class="two">
+      <div>
+        <h2>Learn the 10 Usability Heuristics <span class="pill">Flashcards</span></h2>
+        <p>Click a card to reveal examples and tips. Your viewed cards and notes save automatically to your device (localStorage).</p>
+        <div id="cards" class="grid cards" aria-live="polite"></div>
+      </div>
+      <aside>
+        <h3>Study Tips</h3>
+        <ul>
+          <li>Pair each heuristic with a real example (e.g., loading spinner → <em>Visibility of system status</em>).</li>
+          <li>Write a one‑sentence test for each: “A user knows X because Y.”</li>
+          <li>Notice conflicts and justify trade‑offs.</li>
+        </ul>
+        <label for="notes">Your notes</label>
+        <textarea id="notes" rows="8" placeholder="E.g. Spotify: ‘three dots’ = consistency and efficiency…"></textarea>
+        <div class="space"></div>
+        <div class="progress" aria-label="Learning progress"><div id="learnProgress"></div></div>
+        <p class="foot-note">Progress = cards opened at least once.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="quiz" role="tabpanel">
+    <h2>Multiple‑choice Quiz <span class="pill">Auto‑marked</span></h2>
+    <p>Answer then press <strong>Mark</strong>. Keyboard: <span class="kbd">1‑4</span> choose, <span class="kbd">N</span> next, <span class="kbd">M</span> mark.</p>
+    <div class="row">
+      <button id="newQuiz" class="btn">New quiz</button>
+      <button id="markQuiz" class="btn">Mark</button>
+      <div class="pill" id="scorePill" aria-live="polite">Score: —</div>
+    </div>
+    <div id="quizWrap"></div>
+  </section>
+
+  <section id="matching" role="tabpanel">
+    <h2>Matching <span class="pill">Heuristic ↔ Definition</span></h2>
+    <p>Pick the correct definition for each heuristic. Press <strong>Check</strong>.</p>
+    <div id="matchWrap" class="grid"></div>
+    <div class="row">
+      <button id="regenMatch" class="btn">New set</button>
+      <button id="checkMatch" class="btn">Check</button>
+      <div id="matchScore" class="pill" aria-live="polite">—</div>
+    </div>
+  </section>
+
+  <section id="scenario" role="tabpanel">
+    <h2>Scenario Practice <span class="pill">Write & Plan</span></h2>
+    <label for="scenarioSelect">Scenario</label>
+    <select id="scenarioSelect"></select>
+    <div class="space"></div>
+    <label for="scenarioText">Your response</label>
+    <textarea id="scenarioText" rows="10" placeholder="Discuss users, tasks, constraints, and which heuristics you’ll apply with justification."></textarea>
+    <div class="space"></div>
+    <details><summary>Excellence checklist</summary>
+      <ul>
+        <li>Compare alternatives and justify your solution.</li>
+        <li>Name heuristics (and Māori usability principles where relevant).</li>
+        <li>Address accessibility and error prevention.</li>
+        <li>Give concrete UI examples.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="evaluate" role="tabpanel">
+    <h2>Evaluate an Interface <span class="pill">Compare & Improve</span></h2>
+    <div class="grid">
+      <div class="q">
+        <h4>1) Interface A</h4>
+        <label for="ia">Name/URL</label>
+        <input id="ia" type="text" placeholder="e.g., Spotify" />
+        <label for="iaFindings">Strengths / Weaknesses (tie to heuristics)</label>
+        <textarea id="iaFindings" rows="6"></textarea>
+      </div>
+      <div class="q">
+        <h4>2) Interface B</h4>
+        <label for="ib">Name/URL</label>
+        <input id="ib" type="text" placeholder="e.g., Apple Music" />
+        <label for="ibFindings">Strengths / Weaknesses (tie to heuristics)</label>
+        <textarea id="ibFindings" rows="6"></textarea>
+      </div>
+    </div>
+    <div class="q">
+      <h4>3) Comparison & Verdict</h4>
+      <textarea id="compare" rows="8" placeholder="Which interface is more usable overall and why? Reference heuristics."></textarea>
+    </div>
+    <div class="q">
+      <h4>4) Recommended Improvements</h4>
+      <textarea id="improve" rows="8" placeholder="At least two improvements to one interface, justified with heuristics."></textarea>
+    </div>
+    <div class="row">
+      <button id="saveEval" class="btn">Save notes</button>
+      <div id="evalSaved" class="pill" aria-live="polite">Not saved</div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite">Saved ✅</div>
+
+<script>
+const HEURISTICS = [
+  { key:'visibility', name:'Visibility of system status', def:'Keep users informed about what is going on with timely and appropriate feedback.', ex:'Loading spinners, progress bars, success/failure toasts.' },
+  { key:'match', name:'Match between system and the real world', def:'Speak the users’ language with familiar words, concepts and metaphors.', ex:'Trash can icon for delete; “heart” icon for like.' },
+  { key:'control', name:'User control and freedom', def:'Users need clearly marked exits and the ability to undo/redo.', ex:'Undo banner, “Cancel” buttons, back navigation.' },
+  { key:'consistency', name:'Consistency and standards', def:'Follow platform and web conventions so users don’t have to relearn.', ex:'Standard icons; consistent menu locations.' },
+  { key:'prevention', name:'Error prevention', def:'Design to prevent problems before they occur.', ex:'Disable invalid dates; confirm destructive actions; input masks.' },
+  { key:'recognition', name:'Recognition rather than recall', def:'Make options and objects visible to reduce memory load.', ex:'Autocomplete; dropdowns; visible toolbar actions.' },
+  { key:'efficiency', name:'Flexibility and efficiency of use', def:'Accelerators for experts while remaining simple for novices.', ex:'Keyboard shortcuts; “Remember my selection”.' },
+  { key:'minimal', name:'Aesthetic and minimalist design', def:'Show only relevant information. Remove clutter.', ex:'Clean layouts; concise copy; progressive disclosure.' },
+  { key:'recover', name:'Help users recognize, diagnose, and recover from errors', def:'Clear error messages in plain language that suggest a solution.', ex:'“Card declined—check number or use another card.” Retry link.' },
+  { key:'help', name:'Help and documentation', def:'Provide accessible, searchable help even if ideally it’s not needed.', ex:'Inline tips, FAQs, guided tours.' }
+];
+const SCENARIOS = [
+  'Design a mobile app for elderly users to access local transport.',
+  'Design a transport app for Māori users including te reo and tikanga.',
+  'School laptop reservation tool for students and teachers.',
+  'E‑commerce checkout for first‑time users.'
+];
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+const tabs=document.querySelectorAll('.tab');
+const panels=document.querySelectorAll('section[role="tabpanel"]');
+tabs.forEach(t=>t.addEventListener('click',()=>{tabs.forEach(x=>x.setAttribute('aria-selected','false'));t.setAttribute('aria-selected','true');panels.forEach(p=>p.classList.remove('active'));document.getElementById(t.dataset.target).classList.add('active');}));
+const cardsEl=document.getElementById('cards');
+const notesEl=document.getElementById('notes');
+const learnProgressBar=document.getElementById('learnProgress');
+let opened=store.get('openedCards',{});
+function renderCards(){cardsEl.innerHTML='';HEURISTICS.forEach(h=>{const openedOnce=!!opened[h.key];const card=document.createElement('article');card.className='card';card.tabIndex=0;card.innerHTML=`<div class="row"><span class="pill">Heuristic</span> ${openedOnce?'<span class="pill" style="border-color:#2e6;">Viewed</span>':''}</div><h3>${h.name}</h3><p>${h.def}</p><details><summary>Examples & tips</summary><ul><li><strong>Example:</strong> ${h.ex}</li><li><strong>Test:</strong> Describe the user feedback/affordance you would expect to see.</li></ul></details>`;card.addEventListener('click',()=>{opened[h.key]=true;store.set('openedCards',opened);updateLearnProgress();});card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){opened[h.key]=true;store.set('openedCards',opened);updateLearnProgress();card.querySelector('details').open=true;e.preventDefault();}});cardsEl.appendChild(card);});}
+function updateLearnProgress(){const count=Object.values(opened).filter(Boolean).length;const pct=Math.round(count/HEURISTICS.length*100);learnProgressBar.style.width=pct+'%';}
+notesEl.value=store.get('notes','');notesEl.addEventListener('input',()=>{store.set('notes',notesEl.value);showToast('Notes saved');});
+const QUIZ_BANK=[
+ {q:'Which heuristic is best addressed by a visible progress bar during upload?',opts:['Error prevention','Visibility of system status','Consistency and standards','Help and documentation'],a:1},
+ {q:'Autocomplete that shows addresses as you type primarily supports…',opts:['Recognition rather than recall','User control and freedom','Aesthetic and minimalist design','Help users recover from errors'],a:0},
+ {q:'A confirmation dialog before permanently deleting an item is…',opts:['Help & documentation','Error prevention','Flexibility & efficiency','Match with real world'],a:1},
+ {q:'Using a trash can icon for delete is an example of…',opts:['Match between system & real world','Consistency and standards','Recognition rather than recall','Help users recover from errors'],a:0},
+ {q:'Keyboard shortcuts for power users relate to…',opts:['Flexibility & efficiency of use','Aesthetic & minimalist design','Help & documentation','User control & freedom'],a:0},
+ {q:'“Card declined—check number or try another card.” is good because…',opts:['It is short','It blames the user','It helps users recognize, diagnose, and recover from errors','It is colorful'],a:2},
+ {q:'Placing the search icon (magnifying glass) in the top bar contributes to…',opts:['Consistency and standards','Error prevention','Help & documentation','Flexibility & efficiency'],a:0},
+ {q:'Hiding rarely used settings behind an “Advanced” disclosure supports…',opts:['Help & documentation','Aesthetic & minimalist design','User control & freedom','Recognition rather than recall'],a:1},
+ {q:'Providing clear “Back” and “Cancel” actions enables…',opts:['User control & freedom','Flexibility & efficiency','Error prevention','Consistency & standards'],a:0},
+ {q:'A stepper that prevents moving on until required fields are valid is…',opts:['Help users recover from errors','Error prevention','Visibility of system status','Minimalist design'],a:1},
+ {q:'Adding bilingual (te reo Māori) labels most directly improves…',opts:['Aesthetic design','Accessibility & inclusiveness','Efficiency of use','Error prevention'],a:1},
+];
+let quizState={answers:[],data:[]};
+const quizWrap=document.getElementById('quizWrap');
+const newQuizBtn=document.getElementById('newQuiz');
+const markQuizBtn=document.getElementById('markQuiz');
+const scorePill=document.getElementById('scorePill');
+function pick(arr,n){const copy=[...arr];const out=[];while(out.length<n&&copy.length){out.push(copy.splice(Math.floor(Math.random()*copy.length),1)[0]);}return out;}
+function startQuiz(){quizState.data=pick(QUIZ_BANK,10);quizState.answers=Array(quizState.data.length).fill(null);renderQuiz();scorePill.textContent='Score: —';}
+function renderQuiz(){quizWrap.innerHTML='';quizState.data.forEach((item,i)=>{const qEl=document.createElement('div');qEl.className='q';qEl.innerHTML=`<h4>Q${i+1}. ${item.q}</h4>`;const opts=document.createElement('div');opts.className='options';item.opts.forEach((opt,oi)=>{const b=document.createElement('button');b.className='opt';b.textContent=opt;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>{quizState.answers[i]=oi;[...opts.children].forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');});opts.appendChild(b);});qEl.appendChild(opts);quizWrap.appendChild(qEl);});}
+function markQuiz(){const nodes=quizWrap.querySelectorAll('.q');let score=0;quizState.data.forEach((item,i)=>{const chosen=quizState.answers[i];const opts=nodes[i].querySelectorAll('.opt');opts.forEach((btn,oi)=>{btn.classList.remove('correct','incorrect');if(oi===item.a){btn.classList.add('correct');}if(chosen!==null&&oi===chosen&&chosen!==item.a){btn.classList.add('incorrect');}});if(chosen===item.a)score++;});scorePill.textContent=`Score: ${score} / ${quizState.data.length}`;store.set('lastScore',score);} 
+newQuizBtn.addEventListener('click',startQuiz);markQuizBtn.addEventListener('click',markQuiz);
+window.addEventListener('keydown',e=>{const active=document.querySelector('section.active');if(active?.id==='quiz'){if(['1','2','3','4'].includes(e.key)){const i=quizState.answers.findIndex(x=>x===null);if(i>-1){quizWrap.querySelectorAll('.q')[i].querySelectorAll('.opt')[Number(e.key)-1]?.click();}}if(e.key.toLowerCase()==='m')markQuiz();if(e.key.toLowerCase()==='n'){const i=quizState.answers.findIndex(x=>x===null);const node=quizWrap.querySelectorAll('.q')[i>-1?i:quizState.answers.length-1];node?.scrollIntoView({behavior:'smooth',block:'center'});}}});
+const matchWrap=document.getElementById('matchWrap');
+const checkMatchBtn=document.getElementById('checkMatch');
+const regenMatchBtn=document.getElementById('regenMatch');
+const matchScore=document.getElementById('matchScore');
+let matchState=[];
+function newMatch(){matchWrap.innerHTML='';matchState=HEURISTICS.map(h=>({name:h.name,def:h.def}));const defs=matchState.map(m=>m.def).sort(()=>Math.random()-0.5);matchState.forEach((m,i)=>{const row=document.createElement('div');row.className='row';const label=document.createElement('label');label.style.minWidth='340px';label.textContent=m.name;const select=document.createElement('select');defs.forEach((d,di)=>{const opt=document.createElement('option');opt.value=di;opt.textContent=d;select.appendChild(opt);});row.appendChild(label);row.appendChild(select);matchWrap.appendChild(row);});matchScore.textContent='—';}
+function checkMatch(){const rows=matchWrap.querySelectorAll('.row');let score=0;rows.forEach((row,i)=>{const chosenDef=row.querySelector('select').selectedIndex;const correctDef=HEURISTICS[i].def;const chosenText=row.querySelector('select').options[chosenDef].textContent;if(chosenText===correctDef){row.querySelector('select').style.borderColor='#3ddc75';score++;}else{row.querySelector('select').style.borderColor='#ff6b6b';}});matchScore.textContent=`Score: ${score} / ${HEURISTICS.length}`;}
+regenMatchBtn.addEventListener('click',newMatch);checkMatchBtn.addEventListener('click',checkMatch);
+const scenarioSel=document.getElementById('scenarioSelect');
+const scenarioText=document.getElementById('scenarioText');
+SCENARIOS.forEach(s=>{const o=document.createElement('option');o.textContent=s;o.value=s;scenarioSel.appendChild(o);});
+scenarioSel.value=store.get('scenarioChoice',SCENARIOS[0]);
+scenarioText.value=store.get('scenarioText','');
+scenarioSel.addEventListener('change',()=>{store.set('scenarioChoice',scenarioSel.value);showToast('Scenario set');});
+scenarioText.addEventListener('input',()=>{store.set('scenarioText',scenarioText.value);});
+const ia=document.getElementById('ia');
+const ib=document.getElementById('ib');
+const iaF=document.getElementById('iaFindings');
+const ibF=document.getElementById('ibFindings');
+const compareT=document.getElementById('compare');
+const improveT=document.getElementById('improve');
+const saveEvalBtn=document.getElementById('saveEval');
+const evalSaved=document.getElementById('evalSaved');
+ia.value=store.get('ia',''); ib.value=store.get('ib',''); iaF.value=store.get('iaF',''); ibF.value=store.get('ibF',''); compareT.value=store.get('cmp',''); improveT.value=store.get('imp','');
+function saveEval(){store.set('ia',ia.value);store.set('ib',ib.value);store.set('iaF',iaF.value);store.set('ibF',ibF.value);store.set('cmp',compareT.value);store.set('imp',improveT.value);evalSaved.textContent='Saved ✓';showToast('Evaluation notes saved');}
+saveEvalBtn.addEventListener('click',saveEval);
+const toggleLangBtn=document.getElementById('toggleLang');
+let reo=store.get('reo',false);
+function applyLang(){toggleLangBtn.setAttribute('aria-pressed',reo?'true':'false');document.querySelectorAll('label, h2, h3, h4, summary, .tab').forEach(el=>{el.dataset.original=el.dataset.original||el.textContent;});const map=new Map([['Learn','Ako'],['Quiz','Uiwhiri‑kōwhiringa'],['Matching','Tāuru Taurite'],['Scenario','Āhuatanga'],['Evaluate','Aromatawai'],['Multiple‑choice Quiz','Uiwhiri‑kōwhiringa'],['Matching','Tāuru Taurite'],['Scenario Practice','Whakangungu Āhuatanga'],['Evaluate an Interface','Aromatawai Atanga'],['Your response','Tō whakautu'],['Name/URL','Ingoa/Hono'],['Save notes','Tiaki tuhipoka']]);document.querySelectorAll('*').forEach(el=>{if(!el.dataset.original)return;const tr=map.get(el.dataset.original);el.textContent=reo&&tr?tr:el.dataset.original;});store.set('reo',reo);}
+document.getElementById('toggleLang').addEventListener('click',()=>{reo=!reo;applyLang();showToast(reo?'Te reo labels on':'Te reo labels off');});
+const resetBtn=document.getElementById('resetProgress');
+resetBtn.addEventListener('click',()=>{if(confirm('Clear saved progress (notes, scores, selections)?')){localStorage.clear();opened={};notesEl.value='';updateLearnProgress();startQuiz();newMatch();applyLang();evalSaved.textContent='Not saved';scorePill.textContent='Score: —';showToast('Progress cleared');}});
+const toast=document.getElementById('toast'); let toastTimer;
+function showToast(msg){toast.textContent=msg;toast.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.add('hidden'),1600);} 
+renderCards();updateLearnProgress();startQuiz();newMatch();applyLang();
+</script>
+</body>
+</html>
